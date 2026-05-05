@@ -1,0 +1,11 @@
+{
+  "name": "rampart-core-firmware",
+  "version": "0.1.0",
+  "description": "Cryptographic substrate for Rampart firmware: ECDSA P-256 key management, canonical event signing, transport abstraction, and offline event buffer.",
+  "frameworks": ["arduino", "espidf"],
+  "platforms": ["espressif32"],
+  "build": {
+    "flags": ["-Iinclude"],
+    "srcDir": "src"
+  }
+}

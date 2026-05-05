@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rampart.example/schemas/core-event.schema.json",
+  "title": "Rampart Core Event Envelope",
+  "description": "Domain-agnostic event envelope for the Rampart attestation protocol. No vehicle-specific types. Consumers extend with domain-specific payload schemas.\n\nSIGNING RULE (frozen): the firmware signature is computed over a canonical JSON string containing ONLY the 7 signed top-level fields (plus optional location), in a fixed key order, with NO whitespace and NO JSON escaping. All other fields are NOT part of the signed canonical payload.",
+  "type": "object",
+  "allOf": [{ "$ref": "#/definitions/EventEnvelope" }],
+  "definitions": {
+    "LocationField": {
+      "type": "object",
+      "description": "Optional geospatial location. When present in the canonical payload, fields are serialized in this exact order: lat, lon, accuracy_m, source, fix_timestamp. When absent, the location key is omitted entirely (not null, not empty object).",
+      "additionalProperties": false,
+      "required": ["lat", "lon", "accuracy_m", "source", "fix_timestamp"],
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Latitude in decimal degrees (6 decimal places of precision)."
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Longitude in decimal degrees (6 decimal places of precision)."
+        },
+        "accuracy_m": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Horizontal accuracy estimate from GNSS receiver, in meters."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["gnss", "cellular_lbs", "ble_proximity", "fused"],
+          "description": "Positioning source identifier."
+        },
+        "fix_timestamp": {
+          "type": "string",
+          "description": "ISO 8601 timestamp with millisecond precision of the position fix."
+        }
+      }
+    },
+    "SignedPayload": {
+      "type": "object",
+      "description": "The exact set of fields included in the canonical payload string that is signed (and only these fields).\n\nSigned canonical payload keys (in order): eventId, deviceSerial, backendId, eventType, occurredAt, firmwareVersion, nonce. When location is present, it follows nonce as the 8th key.",
+      "additionalProperties": true,
+      "required": [
+        "eventId",
+        "deviceSerial",
+        "backendId",
+        "eventType",
+        "occurredAt",
+        "firmwareVersion",
+        "nonce"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "description": "Signed field #1 — unique event identifier."
+        },
+        "deviceSerial": {
+          "type": "string",
+          "description": "Signed field #2 — device serial number."
+        },
+        "backendId": {
+          "type": "string",
+          "description": "Signed field #3 — backend environment identifier."
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Signed field #4 — event type (domain-specific, signing is type-agnostic)."
+        },
+        "occurredAt": {
+          "type": "string",
+          "description": "Signed field #5 — ISO 8601 timestamp as emitted by firmware."
+        },
+        "firmwareVersion": {
+          "type": "string",
+          "description": "Signed field #6 — firmware version string."
+        },
+        "nonce": {
+          "type": "string",
+          "description": "Signed field #7 — cryptographic nonce."
+        },
+        "location": {
+          "$ref": "#/definitions/LocationField",
+          "description": "Optional signed field #8 — geospatial location."
+        }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw_hash"],
+      "properties": {
+        "raw_hash": {
+          "type": "string",
+          "description": "Hash of raw evidence bytes (NOT part of the signed canonical payload). Recommended: SHA-256 hex."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Atomic evidence kind identifier. Domain-specific. Unsigned."
+        },
+        "sensor": {
+          "type": "string",
+          "description": "Sensor identifier. Unsigned; raw factual metadata only."
+        }
+      }
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Full event envelope transmitted to / stored by the backend.\n\nSigned vs unsigned fields:\n- Signed: ONLY the fields in definitions.SignedPayload (7 base + optional location).\n- Unsigned: schema_version, device_seq, evidence, ingest_time, signatureBase64, publicKeyPem, payload, and any future envelope fields.",
+      "allOf": [{ "$ref": "#/definitions/SignedPayload" }],
+      "required": [
+        "schema_version",
+        "device_seq",
+        "ingest_time",
+        "evidence",
+        "eventId",
+        "deviceSerial",
+        "backendId",
+        "eventType",
+        "occurredAt",
+        "firmwareVersion",
+        "nonce",
+        "signatureBase64",
+        "publicKeyPem"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Schema version of this envelope (NOT signed)."
+        },
+        "device_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Device-side monotonic sequence number (NOT signed)."
+        },
+        "ingest_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-added ingest timestamp. NOT signed."
+        },
+        "eventId": {
+          "type": "string",
+          "description": "Signed field #1"
+        },
+        "deviceSerial": {
+          "type": "string",
+          "description": "Signed field #2"
+        },
+        "backendId": {
+          "type": "string",
+          "description": "Signed field #3"
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Signed field #4"
+        },
+        "occurredAt": {
+          "type": "string",
+          "description": "Signed field #5 (ISO 8601 timestamp string as emitted by firmware)"
+        },
+        "firmwareVersion": {
+          "type": "string",
+          "description": "Signed field #6"
+        },
+        "nonce": {
+          "type": "string",
+          "description": "Signed field #7"
+        },
+        "location": {
+          "$ref": "#/definitions/LocationField"
+        },
+        "evidence": {
+          "$ref": "#/definitions/Evidence"
+        },
+        "signatureBase64": {
+          "type": "string",
+          "description": "ECDSA P-256 signature over SHA-256(canonical-payload-bytes), DER-encoded ASN.1 transported as base64. NOT itself signed."
+        },
+        "publicKeyPem": {
+          "type": "string",
+          "description": "SPKI public key in PEM format used to verify signatureBase64. NOT signed."
+        },
+        "payload": {
+          "description": "Unsigned event payload. Domain-specific.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}
